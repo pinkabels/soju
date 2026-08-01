@@ -301,7 +301,7 @@ func init() {
 					global: true,
 				},
 				"update": {
-					usage:  "[username] [-password <password>] [-disable-password] [-admin true|false] [-nick <nick>] [-realname <realname>] [-enabled true|false] [-max-networks <max-networks>]",
+					usage:  "[username] [-password <password>] [-disable-password] [-admin true|false] [-nick <nick>] [-realname <realname>] [-enabled true|false] [-max-networks <max-networks>] [-bindhost <ip>]",
 					desc:   "update a user",
 					handle: handleUserUpdate,
 					global: true,
@@ -1081,7 +1081,7 @@ func popArg(params []string) (string, []string) {
 }
 
 func handleUserUpdate(ctx *serviceContext, params []string) error {
-	var password, nick, realname *string
+	var password, nick, realname, bindIP *string
 	var admin, enabled *bool
 	var disablePassword bool
 	var maxNetworks *int
@@ -1093,6 +1093,7 @@ func handleUserUpdate(ctx *serviceContext, params []string) error {
 	fs.Var(boolPtrFlag{&admin}, "admin", "")
 	fs.Var(boolPtrFlag{&enabled}, "enabled", "")
 	fs.Var(intPtrFlag{&maxNetworks}, "max-networks", "")
+	fs.Var(stringPtrFlag{&bindIP}, "bindhost", "")
 
 	username, params := popArg(params)
 	if err := fs.Parse(params); err != nil {
@@ -1144,6 +1145,7 @@ func handleUserUpdate(ctx *serviceContext, params []string) error {
 			admin:       admin,
 			enabled:     enabled,
 			maxNetworks: maxNetworks,
+			bindIP:      bindIP,
 			done:        done,
 		}
 		select {
@@ -1185,6 +1187,9 @@ func handleUserUpdate(ctx *serviceContext, params []string) error {
 			}
 			if maxNetworks != nil {
 				record.MaxNetworks = *maxNetworks
+			}
+			if bindIP != nil {
+				record.BindIP = *bindIP
 			}
 			return nil
 		})

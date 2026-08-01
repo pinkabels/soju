@@ -78,6 +78,7 @@ type eventUserUpdate struct {
 	admin       *bool
 	enabled     *bool
 	maxNetworks *int
+	bindIP      *string
 	done        chan error
 }
 
@@ -882,6 +883,9 @@ func (u *user) run() {
 				}
 				if e.maxNetworks != nil {
 					record.MaxNetworks = *e.maxNetworks
+				}
+				if e.bindIP != nil {
+					record.BindIP = *e.bindIP
 				}
 				return nil
 			})
