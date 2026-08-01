@@ -113,6 +113,7 @@ type User struct {
 	Password               string // hashed
 	Nick                   string
 	Realname               string
+	BindIP                 string
 	Admin                  bool
 	Enabled                bool
 	DownstreamInteractedAt time.Time

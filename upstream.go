@@ -383,26 +383,27 @@ func connectToUpstream(ctx context.Context, network *network) (*upstreamConn, er
 
 func dialTCP(ctx context.Context, user *user, addr string) (net.Conn, error) {
 	var dialer net.Dialer
-	upstreamUserIPs := user.srv.Config().UpstreamUserIPs
-	if len(upstreamUserIPs) > 0 {
-		host, port, err := net.SplitHostPort(addr)
-		if err != nil {
-			return nil, err
-		}
 
-		ipAddr, err := resolveIPAddr(ctx, host)
-		if err != nil {
-			return nil, fmt.Errorf("failed to resolve host %q: %v", host, err)
-		}
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
 
-		localAddr, err := user.localTCPAddr(ipAddr.IP)
-		if err != nil {
-			return nil, fmt.Errorf("failed to pick local IP for remote host %q: %v", host, err)
-		}
+	ipAddr, err := resolveIPAddr(ctx, host)
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve host %q: %v", host, err)
+	}
 
-		addr = net.JoinHostPort(ipAddr.String(), port)
+	localAddr, err := user.localTCPAddr(ipAddr.IP)
+	if err != nil {
+		return nil, fmt.Errorf("failed to pick local IP for remote host %q: %v", host, err)
+	}
+
+	if localAddr != nil {
 		dialer.LocalAddr = localAddr
 	}
+
+	addr = net.JoinHostPort(ipAddr.String(), port)
 
 	return dialer.DialContext(ctx, "tcp", addr)
 }

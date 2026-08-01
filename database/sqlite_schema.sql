@@ -5,6 +5,7 @@ CREATE TABLE User (
 	admin INTEGER NOT NULL DEFAULT 0,
 	realname TEXT,
 	nick TEXT,
+	bind_ip TEXT,
 	created_at TEXT NOT NULL,
 	enabled INTEGER NOT NULL DEFAULT 1,
 	downstream_interacted_at TEXT,
