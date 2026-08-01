@@ -181,7 +181,7 @@ func (db *PostgresDB) ListUsers(ctx context.Context) ([]User, error) {
 	defer cancel()
 
 	rows, err := db.db.QueryContext(ctx,
-		`SELECT id, username, password, admin, nick, realname, enabled,
+		`SELECT id, username, password, admin, nick, realname, bind_ip, enabled,
 			downstream_interacted_at, max_networks
 		FROM "User"`)
 	if err != nil {
@@ -192,14 +192,15 @@ func (db *PostgresDB) ListUsers(ctx context.Context) ([]User, error) {
 	var users []User
 	for rows.Next() {
 		var user User
-		var password, nick, realname sql.NullString
+		var password, nick, realname, bindIP sql.NullString
 		var downstreamInteractedAt sql.NullTime
-		if err := rows.Scan(&user.ID, &user.Username, &password, &user.Admin, &nick, &realname, &user.Enabled, &downstreamInteractedAt, &user.MaxNetworks); err != nil {
+		if err := rows.Scan(&user.ID, &user.Username, &password, &user.Admin, &nick, &realname, &bindIP, &user.Enabled, &downstreamInteractedAt, &user.MaxNetworks); err != nil {
 			return nil, err
 		}
 		user.Password = password.String
 		user.Nick = nick.String
 		user.Realname = realname.String
+		user.BindIP = bindIP.String
 		user.DownstreamInteractedAt = downstreamInteractedAt.Time
 		users = append(users, user)
 	}
@@ -216,19 +217,20 @@ func (db *PostgresDB) GetUser(ctx context.Context, username string) (*User, erro
 
 	user := &User{Username: username}
 
-	var password, nick, realname sql.NullString
+	var password, nick, realname, bindIP sql.NullString
 	var downstreamInteractedAt sql.NullTime
 	row := db.db.QueryRowContext(ctx,
-		`SELECT id, password, admin, nick, realname, enabled, downstream_interacted_at, max_networks
+		`SELECT id, password, admin, nick, realname, bind_ip, enabled, downstream_interacted_at, max_networks
 		FROM "User"
 		WHERE username = $1`,
 		username)
-	if err := row.Scan(&user.ID, &password, &user.Admin, &nick, &realname, &user.Enabled, &downstreamInteractedAt, &user.MaxNetworks); err != nil {
+	if err := row.Scan(&user.ID, &password, &user.Admin, &nick, &realname, &bindIP, &user.Enabled, &downstreamInteractedAt, &user.MaxNetworks); err != nil {
 		return nil, err
 	}
 	user.Password = password.String
 	user.Nick = nick.String
 	user.Realname = realname.String
+	user.BindIP = bindIP.String
 	user.DownstreamInteractedAt = downstreamInteractedAt.Time
 	return user, nil
 }
@@ -288,19 +290,19 @@ func (db *PostgresDB) StoreUser(ctx context.Context, user *User) error {
 	var err error
 	if user.ID == 0 {
 		err = db.db.QueryRowContext(ctx, `
-			INSERT INTO "User" (username, password, admin, nick, realname,
+			INSERT INTO "User" (username, password, admin, nick, realname, bind_ip,
 				enabled, downstream_interacted_at, max_networks)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 			RETURNING id`,
-			user.Username, password, user.Admin, nick, realname, user.Enabled,
+			user.Username, password, user.Admin, nick, realname, toNullString(user.BindIP), user.Enabled,
 			downstreamInteractedAt, user.MaxNetworks).Scan(&user.ID)
 	} else {
 		_, err = db.db.ExecContext(ctx, `
 			UPDATE "User"
-			SET password = $1, admin = $2, nick = $3, realname = $4,
-				enabled = $5, downstream_interacted_at = $6, max_networks = $7
-			WHERE id = $8`,
-			password, user.Admin, nick, realname, user.Enabled,
+			SET password = $1, admin = $2, nick = $3, realname = $4, bind_ip = $5,
+				enabled = $6, downstream_interacted_at = $7, max_networks = $8
+			WHERE id = $9`,
+			password, user.Admin, nick, realname, toNullString(user.BindIP), user.Enabled,
 			downstreamInteractedAt, user.MaxNetworks, user.ID)
 	}
 	return err

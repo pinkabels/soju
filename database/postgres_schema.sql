@@ -5,6 +5,7 @@ CREATE TABLE "User" (
 	admin BOOLEAN NOT NULL DEFAULT FALSE,
 	nick VARCHAR(255),
 	realname VARCHAR(255),
+	bind_ip TEXT,
 	created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
 	enabled BOOLEAN NOT NULL DEFAULT TRUE,
 	downstream_interacted_at TIMESTAMP WITH TIME ZONE,
