@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"os"
 
 	"golang.org/x/crypto/ssh/terminal"
@@ -24,6 +25,8 @@ Commands:
 
   create-user <username> [-admin]  Create a new user
   change-password <username>       Change password for a user
+  set-bindhost <username> <ip>     Set a user's upstream bind IP
+  clear-bindhost <username>        Clear a user's upstream bind IP
   help                             Show this help message
 `
 
@@ -104,6 +107,45 @@ func main() {
 
 		if err := db.StoreUser(ctx, user); err != nil {
 			log.Fatalf("failed to update password: %v", err)
+		}
+	case "set-bindhost":
+		username := flag.Arg(1)
+		bindIP := flag.Arg(2)
+		if username == "" || bindIP == "" {
+			flag.Usage()
+			os.Exit(1)
+		}
+
+		if net.ParseIP(bindIP) == nil {
+			log.Fatalf("invalid IP address: %q", bindIP)
+		}
+
+		user, err := db.GetUser(ctx, username)
+		if err != nil {
+			log.Fatalf("failed to get user: %v", err)
+		}
+
+		user.BindIP = bindIP
+
+		if err := db.StoreUser(ctx, user); err != nil {
+			log.Fatalf("failed to update bind IP: %v", err)
+		}
+	case "clear-bindhost":
+		username := flag.Arg(1)
+		if username == "" {
+			flag.Usage()
+			os.Exit(1)
+		}
+
+		user, err := db.GetUser(ctx, username)
+		if err != nil {
+			log.Fatalf("failed to get user: %v", err)
+		}
+
+		user.BindIP = ""
+
+		if err := db.StoreUser(ctx, user); err != nil {
+			log.Fatalf("failed to clear bind IP: %v", err)
 		}
 	default:
 		flag.Usage()
