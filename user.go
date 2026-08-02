@@ -74,12 +74,13 @@ type eventBroadcast struct {
 type eventStop struct{}
 
 type eventUserUpdate struct {
-	password    *string
-	admin       *bool
-	enabled     *bool
-	maxNetworks *int
-	bindIP      *string
-	done        chan error
+	password      *string
+	admin         *bool
+	enabled       *bool
+	maxNetworks   *int
+	bindIP        *string
+	clearBindHost bool
+	done          chan error
 }
 
 type eventTryRegainNick struct {
@@ -886,6 +887,9 @@ func (u *user) run() {
 				}
 				if e.bindIP != nil {
 					record.BindIP = *e.bindIP
+				}
+				if e.clearBindHost {
+					record.BindIP = ""
 				}
 				return nil
 			})
