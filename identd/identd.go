@@ -21,6 +21,11 @@ type identKey struct {
 	localPort  int
 }
 
+type identPortKey struct {
+	remotePort int
+	localPort  int
+}
+
 func newIdentKey(remoteAddr, localAddr string) (*identKey, error) {
 	remoteHost, remotePort, err := splitHostPort(remoteAddr)
 	if err != nil {
@@ -48,12 +53,16 @@ func splitHostPort(addr string) (host string, port int, err error) {
 
 // Identd implements an ident server, as described in RFC 1413.
 type Identd struct {
-	entries map[identKey]string
-	lock    sync.RWMutex
+	entries     map[identKey]string
+	portEntries map[identPortKey]string
+	lock        sync.RWMutex
 }
 
 func New() *Identd {
-	return &Identd{entries: make(map[identKey]string)}
+	return &Identd{
+		entries:     make(map[identKey]string),
+		portEntries: make(map[identPortKey]string),
+	}
 }
 
 func (s *Identd) Store(remoteAddr, localAddr, ident string) {
@@ -62,7 +71,15 @@ func (s *Identd) Store(remoteAddr, localAddr, ident string) {
 		return
 	}
 	s.lock.Lock()
+
 	s.entries[*k] = ident
+
+	pk := identPortKey{
+		remotePort: k.remotePort,
+		localPort:  k.localPort,
+	}
+	s.portEntries[pk] = ident
+
 	s.lock.Unlock()
 }
 
@@ -72,7 +89,15 @@ func (s *Identd) Delete(remoteAddr, localAddr string) {
 		return
 	}
 	s.lock.Lock()
+
 	delete(s.entries, *k)
+
+	pk := identPortKey{
+		remotePort: k.remotePort,
+		localPort:  k.localPort,
+	}
+	delete(s.portEntries, pk)
+
 	s.lock.Unlock()
 }
 
@@ -121,7 +146,16 @@ func (s *Identd) handle(c net.Conn) {
 		}
 
 		s.lock.RLock()
+
 		ident := s.entries[k]
+		if ident == "" {
+			pk := identPortKey{
+				remotePort: remotePort,
+				localPort:  localPort,
+			}
+			ident = s.portEntries[pk]
+		}
+
 		s.lock.RUnlock()
 
 		if ident == "" {
