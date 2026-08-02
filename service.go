@@ -1169,6 +1169,9 @@ func handleUserUpdate(ctx *serviceContext, params []string) error {
 		if maxNetworks != nil && !ctx.admin {
 			return fmt.Errorf("cannot update -max-networks of own user")
 		}
+		if bindIP != nil && !ctx.admin {
+			return fmt.Errorf("cannot update -bindhost of own user")
+		}
 
 		err := ctx.user.updateUser(ctx, func(record *database.User) error {
 			if password != nil {
