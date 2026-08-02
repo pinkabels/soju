@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"math/big"
 	"net"
 	"sort"
 	"strings"
@@ -75,11 +74,13 @@ type eventBroadcast struct {
 type eventStop struct{}
 
 type eventUserUpdate struct {
-	password    *string
-	admin       *bool
-	enabled     *bool
-	maxNetworks *int
-	done        chan error
+	password      *string
+	admin         *bool
+	enabled       *bool
+	maxNetworks   *int
+	bindIP        *string
+	clearBindHost bool
+	done          chan error
 }
 
 type eventTryRegainNick struct {
@@ -884,6 +885,12 @@ func (u *user) run() {
 				if e.maxNetworks != nil {
 					record.MaxNetworks = *e.maxNetworks
 				}
+				if e.bindIP != nil {
+					record.BindIP = *e.bindIP
+				}
+				if e.clearBindHost {
+					record.BindIP = ""
+				}
 				return nil
 			})
 
@@ -1358,29 +1365,15 @@ func (u *user) FormatServerTime(t time.Time) string {
 // localTCPAddr returns the local address to use when connecting to a host.
 // A nil address is returned when the OS should automatically pick one.
 func (u *user) localTCPAddr(remoteIP net.IP) (*net.TCPAddr, error) {
-	upstreamUserIPs := u.srv.Config().UpstreamUserIPs
-	if len(upstreamUserIPs) == 0 {
+	u.logger.Printf("BindIP=%q", u.BindIP)
+
+	if u.BindIP == "" {
 		return nil, nil
 	}
 
-	wantIPv6 := remoteIP.To4() == nil
-	var ipNet *net.IPNet
-	for _, in := range upstreamUserIPs {
-		if wantIPv6 == (in.IP.To4() == nil) {
-			ipNet = in
-			break
-		}
-	}
-	if ipNet == nil {
-		return nil, nil
-	}
-
-	var ipInt big.Int
-	ipInt.SetBytes(ipNet.IP)
-	ipInt.Add(&ipInt, big.NewInt(u.ID+1))
-	ip := net.IP(ipInt.Bytes())
-	if !ipNet.Contains(ip) {
-		return nil, fmt.Errorf("IP network %v too small", ipNet)
+	ip := net.ParseIP(u.BindIP)
+	if ip == nil {
+		return nil, fmt.Errorf("invalid bind IP %q", u.BindIP)
 	}
 
 	return &net.TCPAddr{IP: ip}, nil

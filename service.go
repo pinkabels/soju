@@ -301,7 +301,7 @@ func init() {
 					global: true,
 				},
 				"update": {
-					usage:  "[username] [-password <password>] [-disable-password] [-admin true|false] [-nick <nick>] [-realname <realname>] [-enabled true|false] [-max-networks <max-networks>]",
+					usage:  "[username] [-password <password>] [-disable-password] [-admin true|false] [-nick <nick>] [-realname <realname>] [-enabled true|false] [-max-networks <max-networks>] [-bindhost <ip>] [-clear-bindhost]",
 					desc:   "update a user",
 					handle: handleUserUpdate,
 					global: true,
@@ -561,9 +561,9 @@ func (fs *networkFlagSet) update(network *database.Network) error {
 		if addrParts := strings.SplitN(*fs.Addr, "://", 2); len(addrParts) == 2 {
 			scheme := addrParts[0]
 			switch scheme {
-			case "ircs", "irc+insecure", "unix":
+			case "ircs", "irc+insecure", "irc+unix":
 			default:
-				return fmt.Errorf("unknown scheme %q (supported schemes: ircs, irc+insecure, unix)", scheme)
+				return fmt.Errorf("unknown scheme %q (supported schemes: ircs, irc+insecure, irc+unix)", scheme)
 			}
 		}
 		network.Addr = *fs.Addr
@@ -1081,18 +1081,20 @@ func popArg(params []string) (string, []string) {
 }
 
 func handleUserUpdate(ctx *serviceContext, params []string) error {
-	var password, nick, realname *string
+	var password, nick, realname, bindIP *string
 	var admin, enabled *bool
-	var disablePassword bool
+	var disablePassword, clearBindHost bool
 	var maxNetworks *int
 	fs := newFlagSet()
 	fs.Var(stringPtrFlag{&password}, "password", "")
 	fs.BoolVar(&disablePassword, "disable-password", false, "")
+	fs.BoolVar(&clearBindHost, "clear-bindhost", false, "")
 	fs.Var(stringPtrFlag{&nick}, "nick", "")
 	fs.Var(stringPtrFlag{&realname}, "realname", "")
 	fs.Var(boolPtrFlag{&admin}, "admin", "")
 	fs.Var(boolPtrFlag{&enabled}, "enabled", "")
 	fs.Var(intPtrFlag{&maxNetworks}, "max-networks", "")
+	fs.Var(stringPtrFlag{&bindIP}, "bindhost", "")
 
 	username, params := popArg(params)
 	if err := fs.Parse(params); err != nil {
@@ -1107,6 +1109,10 @@ func handleUserUpdate(ctx *serviceContext, params []string) error {
 
 	if password != nil && disablePassword {
 		return fmt.Errorf("flags -password and -disable-password are mutually exclusive")
+	}
+
+	if bindIP != nil && clearBindHost {
+		return fmt.Errorf("flags -bindhost and -clear-bindhost are mutually exclusive")
 	}
 
 	if username != "" && (ctx.user == nil || username != ctx.user.Username) {
@@ -1140,11 +1146,13 @@ func handleUserUpdate(ctx *serviceContext, params []string) error {
 
 		done := make(chan error, 1)
 		event := eventUserUpdate{
-			password:    hashed,
-			admin:       admin,
-			enabled:     enabled,
-			maxNetworks: maxNetworks,
-			done:        done,
+			password:      hashed,
+			admin:         admin,
+			enabled:       enabled,
+			maxNetworks:   maxNetworks,
+			bindIP:        bindIP,
+			clearBindHost: clearBindHost,
+			done:          done,
 		}
 		select {
 		case <-ctx.Done():
@@ -1167,6 +1175,12 @@ func handleUserUpdate(ctx *serviceContext, params []string) error {
 		if maxNetworks != nil && !ctx.admin {
 			return fmt.Errorf("cannot update -max-networks of own user")
 		}
+		if bindIP != nil && !ctx.admin {
+			return fmt.Errorf("cannot update -bindhost of own user")
+		}
+		if clearBindHost && !ctx.admin {
+			return fmt.Errorf("cannot update -clear-bindhost of own user")
+		}
 
 		err := ctx.user.updateUser(ctx, func(record *database.User) error {
 			if password != nil {
@@ -1185,6 +1199,12 @@ func handleUserUpdate(ctx *serviceContext, params []string) error {
 			}
 			if maxNetworks != nil {
 				record.MaxNetworks = *maxNetworks
+			}
+			if bindIP != nil {
+				record.BindIP = *bindIP
+			}
+			if clearBindHost {
+				record.BindIP = ""
 			}
 			return nil
 		})
