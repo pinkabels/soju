@@ -20,3 +20,38 @@ addresses starting from `2001:db8::2`.
 
 The IRC `/whois` command can be used to double-check that the expected IPv6
 addresses are being used.
+
+## Manually assigning bind IP addresses
+
+This method provides explicit per-user bind IP assignment instead of
+automatic address allocation via `upstream-user-ip`.
+
+This is useful when the host already has multiple IP addresses configured
+(for example, manually assigned IPv6 addresses, additional addresses from a
+provider, or addresses routed via a tunnel broker) and each user should use
+a predetermined source address.
+
+Unlike `upstream-user-ip`, soju will not allocate addresses automatically.
+The specified address must already be configured as a local address on the host
+for outbound connections.
+
+Administrators can manage a user's bind IP with BouncerServ:
+
+```
+user update <username> -bindhost <ip>
+user update <username> -clear-bindhost
+```
+
+or from the command line:
+
+```
+sojudb set-bindhost <username> <ip>
+sojudb clear-bindhost <username>
+```
+
+Changes to a user's bind IP only affect new upstream connections. Existing
+connections will continue using their current source address until they
+reconnect.
+
+When no bind IP is configured, soju uses the operating system's default
+source address selection.
