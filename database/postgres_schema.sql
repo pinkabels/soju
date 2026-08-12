@@ -21,6 +21,7 @@ CREATE TABLE "Network" (
 	addr VARCHAR(255) NOT NULL,
 	nick VARCHAR(255),
 	username VARCHAR(255),
+	ident VARCHAR(255),
 	realname VARCHAR(255),
 	certfp TEXT,
 	pass VARCHAR(255),

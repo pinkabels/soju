@@ -19,6 +19,7 @@ CREATE TABLE Network (
 	addr TEXT NOT NULL,
 	nick TEXT,
 	username TEXT,
+	ident TEXT,
 	realname TEXT,
 	certfp TEXT,
 	pass TEXT,
