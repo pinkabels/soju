@@ -226,7 +226,7 @@ func init() {
 		"network": {
 			children: serviceCommandSet{
 				"create": {
-					usage:  "-addr <addr> [-name name] [-username username] [-pass pass] [-realname realname] [-certfp fingerprint] [-nick nick] [-auto-away auto-away] [-enabled enabled] [-ignore-limit ignore-limit] [-connect-command command]...",
+					usage:  "-addr <addr> [-name name] [-username username] [-ident ident] [-pass pass] [-realname realname] [-certfp fingerprint] [-nick nick] [-auto-away auto-away] [-enabled enabled] [-ignore-limit ignore-limit] [-connect-command command]...",
 					desc:   "add a new network",
 					handle: handleServiceNetworkCreate,
 				},
@@ -235,7 +235,7 @@ func init() {
 					handle: handleServiceNetworkStatus,
 				},
 				"update": {
-					usage:  "[name] [-addr addr] [-name name] [-username username] [-pass pass] [-realname realname] [-certfp fingerprint] [-nick nick] [-auto-away auto-away] [-enabled enabled] [-ignore-limit ignore-limit] [-connect-command command]...",
+					usage:  "[name] [-addr addr] [-name name] [-username username] [-ident ident] [-pass pass] [-realname realname] [-certfp fingerprint] [-nick nick] [-auto-away auto-away] [-enabled enabled] [-ignore-limit ignore-limit] [-connect-command command]...",
 					desc:   "update a network",
 					handle: handleServiceNetworkUpdate,
 				},
@@ -534,10 +534,10 @@ func getNetworkFromArg(ctx *serviceContext, params []string) (*network, []string
 
 type networkFlagSet struct {
 	*flag.FlagSet
-	Addr, Name, Nick, Username, Pass, Realname, CertFP *string
-	AutoAway, Enabled                                  *bool
-	IgnoreLimit                                        bool
-	ConnectCommands                                    []string
+	Addr, Name, Nick, Username, Ident, Pass, Realname, CertFP *string
+	AutoAway, Enabled                                         *bool
+	IgnoreLimit                                               bool
+	ConnectCommands                                           []string
 }
 
 func newNetworkFlagSet() *networkFlagSet {
@@ -546,6 +546,7 @@ func newNetworkFlagSet() *networkFlagSet {
 	fs.Var(stringPtrFlag{&fs.Name}, "name", "")
 	fs.Var(stringPtrFlag{&fs.Nick}, "nick", "")
 	fs.Var(stringPtrFlag{&fs.Username}, "username", "")
+	fs.Var(stringPtrFlag{&fs.Ident}, "ident", "")
 	fs.Var(stringPtrFlag{&fs.Pass}, "pass", "")
 	fs.Var(stringPtrFlag{&fs.Realname}, "realname", "")
 	fs.Var(stringPtrFlag{&fs.CertFP}, "certfp", "")
@@ -579,6 +580,9 @@ func (fs *networkFlagSet) update(network *database.Network) error {
 	}
 	if fs.Username != nil {
 		network.Username = *fs.Username
+	}
+	if fs.Ident != nil {
+		network.Ident = *fs.Ident
 	}
 	if fs.Pass != nil {
 		network.Pass = *fs.Pass

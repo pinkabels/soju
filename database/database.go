@@ -181,6 +181,7 @@ type Network struct {
 	Addr            string
 	Nick            string
 	Username        string
+	Ident           string
 	Realname        string
 	Pass            string
 	ConnectCommands []string

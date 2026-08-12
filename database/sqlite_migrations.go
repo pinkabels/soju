@@ -211,4 +211,5 @@ var sqliteMigrations = []string{
 	`,
 	`ALTER TABLE DeviceCertificate ADD COLUMN last_ip TEXT NOT NULL DEFAULT ''`,
 	`ALTER TABLE User ADD COLUMN bind_ip TEXT`,
+	`ALTER TABLE Network ADD COLUMN ident TEXT`,
 }

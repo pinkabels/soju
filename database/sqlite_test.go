@@ -21,6 +21,7 @@ CREATE TABLE Network (
 	addr VARCHAR(255) NOT NULL,
 	nick VARCHAR(255) NOT NULL,
 	username VARCHAR(255),
+	ident VARCHAR(255),
 	realname VARCHAR(255),
 	pass VARCHAR(255),
 	sasl_mechanism VARCHAR(255),

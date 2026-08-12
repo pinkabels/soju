@@ -244,7 +244,11 @@ func (net *network) runConn(ctx context.Context) error {
 	}()
 
 	if net.user.srv.Identd != nil {
-		net.user.srv.Identd.Store(uc.RemoteAddr().String(), uc.LocalAddr().String(), userIdent(&net.user.User))
+		ident := userIdent(&net.user.User)
+		if net.Ident != "" {
+			ident = net.Ident
+		}
+		net.user.srv.Identd.Store(uc.RemoteAddr().String(), uc.LocalAddr().String(), ident)
 		defer net.user.srv.Identd.Delete(uc.RemoteAddr().String(), uc.LocalAddr().String())
 	}
 

@@ -321,7 +321,7 @@ func (db *PostgresDB) ListNetworks(ctx context.Context, userID int64) ([]Network
 	defer cancel()
 
 	rows, err := db.db.QueryContext(ctx, `
-		SELECT id, name, addr, nick, username, realname, certfp, pass, connect_commands, sasl_mechanism,
+		SELECT id, name, addr, nick, username, ident, realname, certfp, pass, connect_commands, sasl_mechanism,
 			sasl_plain_username, sasl_plain_password, sasl_external_cert, sasl_external_key, auto_away, enabled
 		FROM "Network"
 		WHERE "user" = $1`, userID)
@@ -333,9 +333,9 @@ func (db *PostgresDB) ListNetworks(ctx context.Context, userID int64) ([]Network
 	var networks []Network
 	for rows.Next() {
 		var net Network
-		var name, nick, username, realname, certfp, pass, connectCommands sql.NullString
+		var name, nick, username, ident, realname, certfp, pass, connectCommands sql.NullString
 		var saslMechanism, saslPlainUsername, saslPlainPassword sql.NullString
-		err := rows.Scan(&net.ID, &name, &net.Addr, &nick, &username, &realname, &certfp,
+		err := rows.Scan(&net.ID, &name, &net.Addr, &nick, &username, &ident, &realname, &certfp,
 			&pass, &connectCommands, &saslMechanism, &saslPlainUsername, &saslPlainPassword,
 			&net.SASL.External.CertBlob, &net.SASL.External.PrivKeyBlob, &net.AutoAway, &net.Enabled)
 		if err != nil {
@@ -344,6 +344,7 @@ func (db *PostgresDB) ListNetworks(ctx context.Context, userID int64) ([]Network
 		net.Name = name.String
 		net.Nick = nick.String
 		net.Username = username.String
+		net.Ident = ident.String
 		net.Realname = realname.String
 		net.CertFP = certfp.String
 		net.Pass = pass.String
@@ -369,6 +370,7 @@ func (db *PostgresDB) StoreNetwork(ctx context.Context, userID int64, network *N
 	netName := toNullString(network.Name)
 	nick := toNullString(network.Nick)
 	netUsername := toNullString(network.Username)
+	ident := toNullString(network.Ident)
 	realname := toNullString(network.Realname)
 	certfp := toNullString(network.CertFP)
 	pass := toNullString(network.Pass)
@@ -393,23 +395,23 @@ func (db *PostgresDB) StoreNetwork(ctx context.Context, userID int64, network *N
 	var err error
 	if network.ID == 0 {
 		err = db.db.QueryRowContext(ctx, `
-			INSERT INTO "Network" ("user", name, addr, nick, username, realname, certfp, pass, connect_commands,
+			INSERT INTO "Network" ("user", name, addr, nick, username, ident, realname, certfp, pass, connect_commands,
 				sasl_mechanism, sasl_plain_username, sasl_plain_password, sasl_external_cert,
 				sasl_external_key, auto_away, enabled)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 			RETURNING id`,
-			userID, netName, network.Addr, nick, netUsername, realname, certfp, pass, connectCommands,
+			userID, netName, network.Addr, nick, netUsername, ident, realname, certfp, pass, connectCommands,
 			saslMechanism, saslPlainUsername, saslPlainPassword, network.SASL.External.CertBlob,
 			network.SASL.External.PrivKeyBlob, network.AutoAway, network.Enabled).Scan(&network.ID)
 	} else {
 		_, err = db.db.ExecContext(ctx, `
 			UPDATE "Network"
-			SET name = $2, addr = $3, nick = $4, username = $5, realname = $6, certfp = $7, pass = $8,
-				connect_commands = $9, sasl_mechanism = $10, sasl_plain_username = $11,
-				sasl_plain_password = $12, sasl_external_cert = $13, sasl_external_key = $14,
-				auto_away = $15, enabled = $16
+			SET name = $2, addr = $3, nick = $4, username = $5, ident = $6, realname = $7, certfp = $8, pass = $9,
+				connect_commands = $10, sasl_mechanism = $11, sasl_plain_username = $12,
+				sasl_plain_password = $13, sasl_external_cert = $14, sasl_external_key = $15,
+				auto_away = $16, enabled = $17
 			WHERE id = $1`,
-			network.ID, netName, network.Addr, nick, netUsername, realname, certfp, pass, connectCommands,
+			network.ID, netName, network.Addr, nick, netUsername, ident, realname, certfp, pass, connectCommands,
 			saslMechanism, saslPlainUsername, saslPlainPassword, network.SASL.External.CertBlob,
 			network.SASL.External.PrivKeyBlob, network.AutoAway, network.Enabled)
 	}
