@@ -21,6 +21,7 @@ CREATE TABLE Network (
 	username TEXT,
 	ident TEXT,
 	realname TEXT,
+	quit_msg TEXT,
 	certfp TEXT,
 	pass TEXT,
 	connect_commands TEXT,

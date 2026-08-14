@@ -412,7 +412,7 @@ func (db *SqliteDB) ListNetworks(ctx context.Context, userID int64) ([]Network, 
 	defer cancel()
 
 	rows, err := db.db.QueryContext(ctx, `
-		SELECT id, name, addr, nick, username, ident, realname, certfp, pass,
+		SELECT id, name, addr, nick, username, ident, realname, quit_msg, certfp, pass,
 			connect_commands, sasl_mechanism, sasl_plain_username, sasl_plain_password,
 			sasl_external_cert, sasl_external_key, auto_away, enabled
 		FROM Network
@@ -426,9 +426,9 @@ func (db *SqliteDB) ListNetworks(ctx context.Context, userID int64) ([]Network, 
 	var networks []Network
 	for rows.Next() {
 		var net Network
-		var name, nick, username, ident, realname, certfp, pass, connectCommands sql.NullString
+		var name, nick, username, ident, realname, quitMsg, certfp, pass, connectCommands sql.NullString
 		var saslMechanism, saslPlainUsername, saslPlainPassword sql.NullString
-		err := rows.Scan(&net.ID, &name, &net.Addr, &nick, &username, &ident, &realname, &certfp,
+		err := rows.Scan(&net.ID, &name, &net.Addr, &nick, &username, &ident, &realname, &quitMsg, &certfp,
 			&pass, &connectCommands, &saslMechanism, &saslPlainUsername, &saslPlainPassword,
 			&net.SASL.External.CertBlob, &net.SASL.External.PrivKeyBlob, &net.AutoAway, &net.Enabled)
 		if err != nil {
@@ -439,6 +439,7 @@ func (db *SqliteDB) ListNetworks(ctx context.Context, userID int64) ([]Network, 
 		net.Username = username.String
 		net.Ident = ident.String
 		net.Realname = realname.String
+		net.QuitMsg = quitMsg.String
 		net.CertFP = certfp.String
 		net.Pass = pass.String
 		if connectCommands.Valid {
@@ -483,6 +484,7 @@ func (db *SqliteDB) StoreNetwork(ctx context.Context, userID int64, network *Net
 		sql.Named("username", toNullString(network.Username)),
 		sql.Named("ident", toNullString(network.Ident)),
 		sql.Named("realname", toNullString(network.Realname)),
+		sql.Named("quit_msg", toNullString(network.QuitMsg)),
 		sql.Named("certfp", toNullString(network.CertFP)),
 		sql.Named("pass", toNullString(network.Pass)),
 		sql.Named("connect_commands", toNullString(strings.Join(network.ConnectCommands, "\r\n"))),
@@ -503,7 +505,7 @@ func (db *SqliteDB) StoreNetwork(ctx context.Context, userID int64, network *Net
 		_, err = db.db.ExecContext(ctx, `
 			UPDATE Network
 			SET name = :name, addr = :addr, nick = :nick, username = :username, ident = :ident,
-				realname = :realname, certfp = :certfp, pass = :pass, connect_commands = :connect_commands,
+				realname = :realname, quit_msg = :quit_msg, certfp = :certfp, pass = :pass, connect_commands = :connect_commands,
 				sasl_mechanism = :sasl_mechanism, sasl_plain_username = :sasl_plain_username, sasl_plain_password = :sasl_plain_password,
 				sasl_external_cert = :sasl_external_cert, sasl_external_key = :sasl_external_key,
 				auto_away = :auto_away, enabled = :enabled
@@ -511,10 +513,10 @@ func (db *SqliteDB) StoreNetwork(ctx context.Context, userID int64, network *Net
 	} else {
 		var res sql.Result
 		res, err = db.db.ExecContext(ctx, `
-			INSERT INTO Network(user, name, addr, nick, username, ident, realname, certfp, pass,
+			INSERT INTO Network(user, name, addr, nick, username, ident, realname, quit_msg, certfp, pass,
 				connect_commands, sasl_mechanism, sasl_plain_username,
 				sasl_plain_password, sasl_external_cert, sasl_external_key, auto_away, enabled)
-			VALUES (:user, :name, :addr, :nick, :username, :ident, :realname, :certfp, :pass,
+			VALUES (:user, :name, :addr, :nick, :username, :ident, :realname, :quit_msg, :certfp, :pass,
 				:connect_commands, :sasl_mechanism, :sasl_plain_username,
 				:sasl_plain_password, :sasl_external_cert, :sasl_external_key, :auto_away, :enabled)`,
 			args...)
