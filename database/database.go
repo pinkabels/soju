@@ -185,6 +185,7 @@ type Network struct {
 	Realname        string
 	Pass            string
 	ConnectCommands []string
+	QuitMsg         string
 	CertFP          string
 	SASL            SASL
 	AutoAway        bool

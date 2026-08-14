@@ -226,7 +226,7 @@ func init() {
 		"network": {
 			children: serviceCommandSet{
 				"create": {
-					usage:  "-addr <addr> [-name name] [-username username] [-ident ident] [-pass pass] [-realname realname] [-certfp fingerprint] [-nick nick] [-auto-away auto-away] [-enabled enabled] [-ignore-limit ignore-limit] [-connect-command command]...",
+					usage:  "-addr <addr> [-name name] [-username username] [-ident ident] [-pass pass] [-realname realname] [-quit-msg message] [-certfp fingerprint] [-nick nick] [-auto-away auto-away] [-enabled enabled] [-ignore-limit ignore-limit] [-connect-command command]...",
 					desc:   "add a new network",
 					handle: handleServiceNetworkCreate,
 				},
@@ -235,7 +235,7 @@ func init() {
 					handle: handleServiceNetworkStatus,
 				},
 				"update": {
-					usage:  "[name] [-addr addr] [-name name] [-username username] [-ident ident] [-pass pass] [-realname realname] [-certfp fingerprint] [-nick nick] [-auto-away auto-away] [-enabled enabled] [-ignore-limit ignore-limit] [-connect-command command]...",
+					usage:  "[name] [-addr addr] [-name name] [-username username] [-ident ident] [-pass pass] [-realname realname] [-quit-msg message] [-certfp fingerprint] [-nick nick] [-auto-away auto-away] [-enabled enabled] [-ignore-limit ignore-limit] [-connect-command command]...",
 					desc:   "update a network",
 					handle: handleServiceNetworkUpdate,
 				},
@@ -534,10 +534,10 @@ func getNetworkFromArg(ctx *serviceContext, params []string) (*network, []string
 
 type networkFlagSet struct {
 	*flag.FlagSet
-	Addr, Name, Nick, Username, Ident, Pass, Realname, CertFP *string
-	AutoAway, Enabled                                         *bool
-	IgnoreLimit                                               bool
-	ConnectCommands                                           []string
+	Addr, Name, Nick, Username, Ident, Pass, Realname, QuitMsg, CertFP *string
+	AutoAway, Enabled                                                  *bool
+	IgnoreLimit                                                        bool
+	ConnectCommands                                                    []string
 }
 
 func newNetworkFlagSet() *networkFlagSet {
@@ -549,6 +549,7 @@ func newNetworkFlagSet() *networkFlagSet {
 	fs.Var(stringPtrFlag{&fs.Ident}, "ident", "")
 	fs.Var(stringPtrFlag{&fs.Pass}, "pass", "")
 	fs.Var(stringPtrFlag{&fs.Realname}, "realname", "")
+	fs.Var(stringPtrFlag{&fs.QuitMsg}, "quit-msg", "")
 	fs.Var(stringPtrFlag{&fs.CertFP}, "certfp", "")
 	fs.Var(boolPtrFlag{&fs.AutoAway}, "auto-away", "")
 	fs.Var(boolPtrFlag{&fs.Enabled}, "enabled", "")
@@ -589,6 +590,9 @@ func (fs *networkFlagSet) update(network *database.Network) error {
 	}
 	if fs.Realname != nil {
 		network.Realname = *fs.Realname
+	}
+	if fs.QuitMsg != nil {
+		network.QuitMsg = *fs.QuitMsg
 	}
 	if fs.CertFP != nil {
 		certFP := strings.ToLower(strings.ReplaceAll(*fs.CertFP, ":", ""))

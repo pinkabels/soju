@@ -240,7 +240,13 @@ func (net *network) runConn(ctx context.Context) error {
 	// The context is cancelled by the caller when the network is stopped.
 	go func() {
 		<-done
-		uc.Close()
+		if net.QuitMsg != "" {
+			uc.SendMessage(context.Background(), &irc.Message{
+				Command: "QUIT",
+				Params:  []string{net.QuitMsg},
+			})
+		}
+		uc.Shutdown(context.Background())
 	}()
 
 	if net.user.srv.Identd != nil {
